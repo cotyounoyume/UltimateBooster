@@ -22,7 +22,7 @@ namespace Config
 		{ "SpeedManagerKey1", "T" },
 		{ "SpeedManagerKey2", "T" },
 		{ "EffectShaderFormIDForSpeedUp", "000ef400" },
-		{ "ControllerButton", "RB" },  // ƒfƒtƒHƒ‹ƒg’l‚Æ‚µ‚ÄRB‚ğİ’è
+		{ "ControllerButton", "RB" },  // ãƒ‡ãƒ•ã‚©ãƒ«ãƒˆå€¤ã¨ã—ã¦RBã‚’è¨­å®š
 	};
 	inline std::unordered_map<std::string, int> SettingsIntMapGeneralMajor = {
 		{ "SlidingBonusCount", 20 },

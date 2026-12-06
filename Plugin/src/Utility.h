@@ -4,7 +4,13 @@
 namespace Utility
 {
 	//common
-	inline REL::Relocation<__int64 (*)(double, char*, ...)> ExecuteCommand{ REL::ID(166307) };  // From Console-Command-Runner-SF
+	// Console command executor.
+	// The old Address Library ID 166307 (Console-Command-Runner-SF) became invalid when
+	// IDs were renumbered in 1.15.216. These IDs come from Console Command Runner Updated
+	// (github.com/Meridiano/StarfieldDLL, ConsoleCommandRunner/src/hpp/utility.hpp, v1.11.0).
+	// On 1.16.244 (Address Library v22): 113576 -> RVA 0x1EA1E10, 938528 -> RVA 0x61E26B0.
+	inline constexpr std::uint64_t ConsoleExecute_ID = 113576;
+	inline constexpr std::uint64_t ConsoleManager_ID = 938528;
 
 	void Notification(std::string message);
 	void Notification(std::string message, bool flg);

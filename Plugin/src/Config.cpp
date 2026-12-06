@@ -128,8 +128,8 @@ If you are unsure, please re-download the file for this mod or otherwise restore
 	    if (button == "RB") return SFSE::InputMap::kGamepadButtonOffset_RIGHT_SHOULDER;
 	    if (button == "LT") return SFSE::InputMap::kGamepadButtonOffset_LT;
 	    if (button == "RT") return SFSE::InputMap::kGamepadButtonOffset_RT;
-	    // 他のボタンも必要に応じて追加
-	    return 0;  // 未知のボタン
+	    // 莉悶�ｮ繝懊ち繝ｳ繧ょｿ�隕√↓蠢懊§縺ｦ霑ｽ蜉
+	    return 0;  // 譛ｪ遏･縺ｮ繝懊ち繝ｳ
 	}
 
 	char GetSpeedManagerKeyNumber1()
@@ -180,7 +180,8 @@ If you are unsure, please re-download the file for this mod or otherwise restore
 		else if (category == "Debug")
 			return &SettingsBoolMapDebug;
 
-		std::unordered_map<std::string, bool> result;
+		static std::unordered_map<std::string, bool> result;
+		result.clear();
 		return &result;
 	}
 
@@ -193,7 +194,8 @@ If you are unsure, please re-download the file for this mod or otherwise restore
 		else if (category == "Debug")
 			return &SettingsStringMapDebug;
 
-		std::unordered_map<std::string, std::string> result;
+		static std::unordered_map<std::string, std::string> result;
+		result.clear();
 		return &result;
 	}
 
@@ -206,7 +208,8 @@ If you are unsure, please re-download the file for this mod or otherwise restore
 		else if (category == "Debug")
 			return &SettingsIntMapDebug;
 
-		std::unordered_map<std::string, int> result;
+		static std::unordered_map<std::string, int> result;
+		result.clear();
 		return &result;
 	}
 
@@ -219,7 +222,8 @@ If you are unsure, please re-download the file for this mod or otherwise restore
 		else if (category == "Debug")
 			return &SettingsFloatMapDebug;
 
-		std::unordered_map<std::string, double> result;
+		static std::unordered_map<std::string, double> result;
+		result.clear();
 		return &result;
 	}
 

@@ -4,7 +4,16 @@ namespace Utility
 {
 	void ExecuteCommandString(std::string command, std::string displayPrefix)
 	{
-		ExecuteCommand(0, command.data());
+		// Resolved lazily (after SFSE::Init) instead of at static initialization.
+		using manager_t = void*;
+		using execute_t = void(manager_t, const char*);
+		static REL::Relocation<manager_t*> manager{ REL::ID(ConsoleManager_ID) };
+		static REL::Relocation<execute_t*> execute{ REL::ID(ConsoleExecute_ID) };
+		if (*manager == nullptr) {
+			Error(displayPrefix + "console manager is not ready: " + command);
+			return;
+		}
+		execute(*manager, command.c_str());
 		Debug(displayPrefix + command);
 	}
 
@@ -23,7 +32,7 @@ namespace Utility
 		if (NotificationOn)
 			RE::DebugNotification(message.c_str());
 		if (InfoOn)
-			logger::info("{}", message);
+			REX::INFO("{}", message);
 	}
 
 	void Notification(std::string message, bool flg)
@@ -35,7 +44,7 @@ namespace Utility
 		if (NotificationOn)
 			RE::DebugNotification(message.c_str());
 		if (InfoOn)
-			logger::info("{}", message);
+			REX::INFO("{}", message);
 	}
 
 	void SetLogLevel(int level)
@@ -182,15 +191,15 @@ namespace Utility
 		bool result2 = key2 == 0 ? true : false;
 
 		if (key1 != 0)
-			result1 = (SFSE::WinAPI::GetKeyState(key1) & 0x8000) ? true : false;
+			result1 = (::GetKeyState(key1) & 0x8000) ? true : false;
 		if (key2 != 0)
-			result2 = (SFSE::WinAPI::GetKeyState(key2) & 0x8000) ? true : false;
+			result2 = (::GetKeyState(key2) & 0x8000) ? true : false;
 		return result1 && result2;
 	}
 
 	bool IsKeyPressed(char key)
 	{
-		return (SFSE::WinAPI::GetKeyState(key) & 0x8000) ? true : false;
+		return (::GetKeyState(key) & 0x8000) ? true : false;
 	}
 
 	std::vector<int> DecomposeSlot(uint32_t value)
@@ -258,22 +267,23 @@ namespace Utility
 
 	bool HasKeyword(RE::TESObjectARMO* armor, std::string keyword)
 	{
-		return armor->ContainsKeywordString(keyword);
+		return armor && armor->ContainsKeywordString(keyword);
 	}
 
 	bool HasKeyword(RE::TESObjectWEAP* weapon, std::string keyword)
 	{
-		return weapon->ContainsKeywordString(keyword);
+		return weapon && weapon->ContainsKeywordString(keyword);
 	}
 
 	bool HasKeyword(RE::TESObjectMISC* item, std::string keyword)
 	{
-		return item->ContainsKeywordString(keyword);
+		return item && item->ContainsKeywordString(keyword);
 	}
 
 	bool HasKeyword(RE::TESObjectREFR* member, std::string keyword)
 	{
-		return member->HasKeyword(GetKeywordFromString(keyword));
+		auto kw = GetKeywordFromString(keyword);
+		return member && kw && member->HasKeyword(kw);
 	}
 
 	RE::BGSKeyword* GetKeywordFromString(std::string editorID)
@@ -453,8 +463,8 @@ namespace Utility
 
 		auto scanner = [](const RE::BGSInventoryItem& item) -> RE::BSContainer::ForEachResult {
 			if (item.object->IsArmor()) {
-				auto armor = BoundObjectToArmor(item.object);
-				ArmorForScanner[armor] += GetEquipmentStackCount(item);
+				if (auto armor = BoundObjectToArmor(item.object))
+					ArmorForScanner[armor] += GetEquipmentStackCount(item);
 			}
 			return RE::BSContainer::ForEachResult::kContinue;
 		};
@@ -467,8 +477,8 @@ namespace Utility
 		ArmorVector.clear();
 		auto scanner = [](const RE::BGSInventoryItem& item) -> RE::BSContainer::ForEachResult {
 			if (item.object->IsArmor()) {
-				auto armor = BoundObjectToArmor(item.object);
-				ArmorVector.push_back(armor);
+				if (auto armor = BoundObjectToArmor(item.object))
+					ArmorVector.push_back(armor);
 			}
 			return RE::BSContainer::ForEachResult::kContinue;
 		};
@@ -505,8 +515,8 @@ namespace Utility
 
 		auto scanner = [](const RE::BGSInventoryItem& item) -> RE::BSContainer::ForEachResult {
 			if (item.object->IsArmor()) {
-				auto armor = BoundObjectToArmor(item.object);
-				ArmorForScanner[armor] += GetEquipmentStackCount(item);
+				if (auto armor = BoundObjectToArmor(item.object))
+					ArmorForScanner[armor] += GetEquipmentStackCount(item);
 			}
 			return RE::BSContainer::ForEachResult::kContinue;
 		};
@@ -520,8 +530,8 @@ namespace Utility
 
 		auto scanner = [](const RE::BGSInventoryItem& item) -> RE::BSContainer::ForEachResult {
 			if (item.object->IsWeapon()) {
-				auto weapon = BoundObjectToWeapon(item.object);
-				WeaponForScanner[weapon] += GetEquipmentStackCount(item);
+				if (auto weapon = BoundObjectToWeapon(item.object))
+					WeaponForScanner[weapon] += GetEquipmentStackCount(item);
 			}
 			return RE::BSContainer::ForEachResult::kContinue;
 		};
@@ -554,24 +564,21 @@ namespace Utility
 	{
 		if (!item || !item->IsArmor())
 			return nullptr;
-		auto armor = RE::TESForm::LookupByEditorID<RE::TESObjectARMO>(item->GetFormEditorID());
-		return armor;
+		return item->As<RE::TESObjectARMO>();
 	}
 
 	RE::TESObjectWEAP* BoundObjectToWeapon(RE::TESBoundObject* item)
 	{
 		if (!item || !item->IsWeapon())
 			return nullptr;
-		auto weapon = RE::TESForm::LookupByEditorID<RE::TESObjectWEAP>(item->GetFormEditorID());
-		return weapon;
+		return item->As<RE::TESObjectWEAP>();
 	}
 
 	RE::TESObjectMISC* BoundObjectToMisc(RE::TESBoundObject* item)
 	{
 		if (!item || !item->Is(RE::FormType::kMISC))
 			return nullptr;
-		auto misc = RE::TESForm::LookupByEditorID<RE::TESObjectMISC>(item->GetFormEditorID());
-		return misc;
+		return item->As<RE::TESObjectMISC>();
 	}
 
 	void AddItem(RE::TESObjectREFR* member, int itemFormID, int num) { AddItem(member->formID, itemFormID, num); }
@@ -602,7 +609,7 @@ namespace Utility
 		ExecuteCommandStringOnFormID(actorFormID, fmt::format("EquipItem {}", num2hex(itemFormID)));
 	}
 
-	int GetItemCount(RE::TESObjectREFR* member, int itemFormID, std::string itemType) { GetItemCount(member->formID, itemFormID, itemType); }
+	int GetItemCount(RE::TESObjectREFR* member, int itemFormID, std::string itemType) { return member ? GetItemCount(member->formID, itemFormID, itemType) : 0; }
 
 	int GetItemCount(int actorFormID, int itemFormID, std::string itemType)
 	{
@@ -647,6 +654,8 @@ namespace Utility
 	std::string GetArmorType(RE::TESObjectARMO* armor)
 	{
 		std::string result = "ERROR";
+		if (!armor)
+			return result;
 		if (armor->ContainsKeywordString("ArmorTypeApparelHead"))
 			result = "Hat";
 		else if (armor->ContainsKeywordString("ArmorTypeApparelOrNakedBody"))
