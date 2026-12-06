@@ -85,7 +85,8 @@ namespace SpeedManager
 			CommonAdjuster(&SpeedMultiplierDiff, 0, 0, 0, 0, "SPEEDMULT", 1.0, true);
 			CommonAdjuster(&FallspeedMultiplierDiff, 0, 0, 0, 0, "FALLSPEEDMULT", -1.0, true);
 
-			PLAYER->SetActorValue(*(RE::ActorValue::GetSingleton()->fallSpeedMult), BaseFallspeedMultiplier);
+			if (PLAYER)
+				PLAYER->SetActorValue(*(RE::ActorValue::GetSingleton()->fallSpeedMult), BaseFallspeedMultiplier);
 			if (Config::GetEffectEnabled()) {
 				Utility::ExecuteCommandStringOnFormID(0x14, fmt::format("sms {}", Config::GetEffectFormID()));
 			}
@@ -98,8 +99,9 @@ namespace SpeedManager
 
 		Info("InitOnce start.");
 		PLAYER = RE::PlayerCharacter::GetSingleton();
-		if (PLAYER && PLAYER->formID != 0x14) {
-			PLAYER = RE::PlayerCharacter::GetSingleton();
+		if (!PLAYER) {
+			Error("InitOnce: player is not ready.");
+			return;
 		}
 		BaseSpeedMultiplier = PLAYER->GetBaseActorValue(*(RE::ActorValue::GetSingleton()->speedMult));
 		BaseFallspeedMultiplier = PLAYER->GetBaseActorValue(*(RE::ActorValue::GetSingleton()->fallSpeedMult));
@@ -281,6 +283,8 @@ namespace SpeedManager
 		}
 		if (Config::GetLogLevel() == 0)
 			Info(fmt::format("debug:type:{}, var:{}, max:{}, min:{}, upRate:{}, downRate:{}, sign:{}, reset:{}", type, *var, max, min, upRate, downRate, sign, reset));
+		if (!PLAYER)
+			return;
 		if (type == "SPEEDMULT") {
 			PLAYER->SetActorValue(*(RE::ActorValue::GetSingleton()->speedMult), BaseSpeedMultiplier + *var * sign);
 		} else if (type == "FALLSPEEDMULT") {
